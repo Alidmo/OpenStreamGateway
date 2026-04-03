@@ -1,0 +1,111 @@
+# =============================================================================
+# OpenStreamGateway — .gitignore
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# .NET / C#
+# -----------------------------------------------------------------------------
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.vs/
+.vs/
+.claude/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+**/Properties/PublishProfiles/
+PublishScripts/
+*.nupkg
+*.snupkg
+*.[Nn]uget.props
+*.[Nn]uget.targets
+daxfx.settings
+*.dotCover
+*.sln.ide
+TestResults/
+*.coverage
+*.coveragexml
+coverage-reports/
+
+# Rider / JetBrains
+.idea/
+*.sln.iml
+
+# Visual Studio
+.vscode/settings.json
+!openstream-ui/.vscode/settings.json
+!openstream-ui/.vscode/extensions.json
+
+# -----------------------------------------------------------------------------
+# Node / npm / Vue / Vite
+# -----------------------------------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+*.local
+.eslintcache
+.cache/
+.parcel-cache/
+.vite/
+openstream-ui/dist/
+openstream-ui/.env
+openstream-ui/.env.local
+openstream-ui/.env.*.local
+
+# -----------------------------------------------------------------------------
+# Docker
+# -----------------------------------------------------------------------------
+.docker/
+
+# -----------------------------------------------------------------------------
+# Terraform
+# -----------------------------------------------------------------------------
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/terraform.tfstate.d/
+terraform/*.tfplan
+terraform/terraform.tfvars
+# terraform.tfvars holds secrets — never commit it
+# Use terraform.tfvars.example as a template instead
+
+# -----------------------------------------------------------------------------
+# Load test output
+# -----------------------------------------------------------------------------
+loadtest-results/
+
+# -----------------------------------------------------------------------------
+# Environment / secrets
+# -----------------------------------------------------------------------------
+.env
+.env.local
+.env.production
+*.pem
+*.key
+*.pfx
+secrets.json
+appsettings.Production.json
+
+# -----------------------------------------------------------------------------
+# OS
+# -----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# -----------------------------------------------------------------------------
+# Editors
+# -----------------------------------------------------------------------------
+*.iml
+.project
+.classpath
+.settings/

@@ -1,0 +1,148 @@
+version: "3.9"
+
+# ==============================================================================
+# OpenStreamGateway — Local development stack
+#
+# Services:
+#   api1, api2  — Two replicas of the .NET API (proves Redis backplane scaling)
+#   redis       — Redis 7.4 Alpine (SignalR backplane only; no application caching)
+#   nginx       — Load balancer; forwards WS upgrade headers to enable SignalR
+#   prometheus  — Metrics scraper
+#   grafana     — Dashboard (auto-provisioned with Prometheus datasource)
+#   ui          — Vue 3 Vite dev server
+# ==============================================================================
+
+networks:
+  osg_net:
+    driver: bridge
+
+volumes:
+  redis_data:
+  grafana_data:
+
+services:
+  # ----------------------------------------------------------------------------
+  # Redis — backplane ONLY (not for app caching)
+  # ----------------------------------------------------------------------------
+  redis:
+    image: redis:7.4-alpine
+    command: redis-server --save "" --appendonly no
+    networks: [osg_net]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ----------------------------------------------------------------------------
+  # API Replica 1
+  # ----------------------------------------------------------------------------
+  api1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    networks: [osg_net]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Gateway__RedisConnectionString: "redis:6379"
+      Gateway__ApiKey: "${GATEWAY_API_KEY:-dev-api-key-change-in-prod}"
+      Gateway__AllowedOrigins__0: "http://localhost"
+      Gateway__AllowedOrigins__1: "http://localhost:5173"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------------------------
+  # API Replica 2
+  # ----------------------------------------------------------------------------
+  api2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    networks: [osg_net]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Gateway__RedisConnectionString: "redis:6379"
+      Gateway__ApiKey: "${GATEWAY_API_KEY:-dev-api-key-change-in-prod}"
+      Gateway__AllowedOrigins__0: "http://localhost"
+      Gateway__AllowedOrigins__1: "http://localhost:5173"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------------------------
+  # Nginx — load balancer & WebSocket proxy
+  # IMPORTANT: nginx.conf MUST pass Connection: upgrade and Upgrade headers
+  # ----------------------------------------------------------------------------
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [osg_net]
+    depends_on:
+      api1:
+        condition: service_healthy
+      api2:
+        condition: service_healthy
+
+  # ----------------------------------------------------------------------------
+  # Prometheus
+  # ----------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.53.3
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks: [osg_net]
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+
+  # ----------------------------------------------------------------------------
+  # Grafana (auto-provisioned datasource)
+  # ----------------------------------------------------------------------------
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+    networks: [osg_net]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    depends_on: [prometheus]
+
+  # ----------------------------------------------------------------------------
+  # Vue 3 UI (Vite dev server proxying to Nginx)
+  # ----------------------------------------------------------------------------
+  ui:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host"
+    volumes:
+      - ./openstream-ui:/app
+    ports:
+      - "5173:5173"
+    networks: [osg_net]
+    environment:
+      VITE_API_BASE: "http://nginx"
+    depends_on: [nginx]

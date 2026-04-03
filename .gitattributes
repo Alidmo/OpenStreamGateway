@@ -1,0 +1,21 @@
+# Enforce LF line endings for all text files
+* text=auto eol=lf
+
+# Explicitly enforce LF for scripts and source
+*.sh    text eol=lf
+*.cs    text eol=lf
+*.ts    text eol=lf
+*.vue   text eol=lf
+*.json  text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.tf    text eol=lf
+*.md    text eol=lf
+Makefile text eol=lf
+
+# Binary files — no line-ending normalisation
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.woff2 binary
+*.ttf   binary

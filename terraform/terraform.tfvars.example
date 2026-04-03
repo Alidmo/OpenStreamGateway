@@ -1,0 +1,7 @@
+# Copy this file to terraform.tfvars and fill in real values.
+# terraform.tfvars is excluded from git (contains secrets).
+
+subscription_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+gateway_api_key = "your-strong-api-key-here"
+prefix          = "osg-prod"
+location        = "westeurope"
